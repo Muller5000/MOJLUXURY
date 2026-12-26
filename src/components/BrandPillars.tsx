@@ -35,8 +35,8 @@ export function BrandPillars({ onShopTailoring, onOpenSizeGuide }: BrandPillarsP
       aria-label="The bespoke atelier"
       className="py-20 md:py-28 px-5 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-20"
     >
-      {/* Split Bespoke Atelier Feature (replaces broken AI-watermarked video) */}
-      <div className="bg-obsidian text-ivory overflow-hidden border border-obsidian/10 grid grid-cols-1 lg:grid-cols-2 mb-16 md:mb-20">
+      {/* Split Bespoke Atelier Feature */}
+      <div className="bg-obsidian editorial-grain text-ivory overflow-hidden border border-gold/25 shadow-[0_18px_48px_rgba(20,17,15,0.12)] grid grid-cols-1 lg:grid-cols-2 mb-16 md:mb-20">
         <div className="p-8 sm:p-12 lg:p-16 flex flex-col justify-center space-y-6 order-2 lg:order-1">
           <span className="text-[11px] text-gold uppercase tracking-[0.24em] font-medium">
             The MOJLUXURY Atelier

@@ -43,10 +43,13 @@ export function Hero({ onShopAll, onExploreBespoke }: HeroProps) {
             key={currentIndex}
             src={images[currentIndex].src}
             alt={images[currentIndex].alt}
-            initial={{ opacity: 0, scale: 1.03 }}
+            initial={{ opacity: 0, scale: 1.07 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 1.1, ease: 'easeInOut' }}
+            transition={{
+              opacity: { duration: 1.1, ease: 'easeInOut' },
+              scale: { duration: 6, ease: 'easeOut' },
+            }}
             className="absolute inset-0 w-full h-full object-cover object-top"
           />
         </AnimatePresence>
@@ -76,33 +79,38 @@ export function Hero({ onShopAll, onExploreBespoke }: HeroProps) {
             <button
               type="button"
               onClick={onShopAll}
-              className="w-full sm:w-auto min-h-[48px] bg-ivory text-obsidian hover:bg-sand px-8 py-3.5 text-xs font-medium tracking-[0.2em] uppercase transition-colors cursor-pointer"
+              className="w-full sm:w-auto min-h-[48px] bg-ivory text-obsidian hover:bg-sand hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(20,17,15,0.22)] active:translate-y-0 px-8 py-3.5 text-xs font-medium tracking-[0.2em] uppercase transition-all duration-300 cursor-pointer"
             >
               Shop Collection
             </button>
             <button
               type="button"
               onClick={onExploreBespoke}
-              className="w-full sm:w-auto min-h-[48px] bg-obsidian/35 backdrop-blur-xs border border-ivory/60 text-ivory hover:bg-ivory hover:text-obsidian px-8 py-3.5 text-xs font-medium tracking-[0.2em] uppercase transition-colors cursor-pointer"
+              className="w-full sm:w-auto min-h-[48px] bg-obsidian/35 backdrop-blur-xs border border-ivory/60 text-ivory hover:bg-ivory hover:text-obsidian hover:-translate-y-0.5 active:translate-y-0 px-8 py-3.5 text-xs font-medium tracking-[0.2em] uppercase transition-all duration-300 cursor-pointer"
             >
               Bespoke Tailoring
             </button>
           </div>
         </div>
 
-        {/* Slide Indicators (offset from concierge FAB) */}
-        <div className="mt-10 md:mt-0 md:absolute md:bottom-10 md:right-24 flex items-center justify-center gap-2.5">
-          {images.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setCurrentIndex(idx)}
-              aria-label={`View featured look ${idx + 1}`}
-              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                idx === currentIndex ? 'w-8 bg-gold' : 'w-2 bg-ivory/45 hover:bg-ivory/80'
-              }`}
-            />
-          ))}
+        {/* Slide Counter & Indicators (offset from concierge FAB) */}
+        <div className="mt-10 md:mt-0 md:absolute md:bottom-10 md:right-24 flex items-center justify-center gap-4">
+          <span className="text-[11px] font-medium tracking-[0.22em] text-ivory/80 tabular-nums">
+            {String(currentIndex + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
+          </span>
+          <div className="flex items-center gap-2">
+            {images.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                aria-label={`View featured look ${idx + 1}`}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  idx === currentIndex ? 'w-8 bg-gold' : 'w-2 bg-ivory/45 hover:bg-ivory/80'
+                }`}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </section>

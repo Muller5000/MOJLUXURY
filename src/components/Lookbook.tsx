@@ -80,7 +80,7 @@ export function Lookbook({ products, onSelectProduct }: LookbookProps) {
     <section
       id="lookbook-section"
       aria-label="Seasonal lookbook"
-      className="py-20 md:py-28 bg-obsidian text-ivory overflow-hidden scroll-mt-20"
+      className="py-20 md:py-28 bg-obsidian editorial-grain text-ivory overflow-hidden scroll-mt-20 border-y border-gold/20"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-12 gap-4">

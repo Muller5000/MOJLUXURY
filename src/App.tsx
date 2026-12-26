@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Ruler, ShoppingBag } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { EditorialStrip } from './components/EditorialStrip';
 import { ProductCard } from './components/ProductCard';
 import { Footer } from './components/Footer';
 import { SizingModal } from './components/SizingModal';
@@ -376,6 +377,13 @@ export default function App() {
           onExploreBespoke={() => handleScrollToSection('bespoke-section')}
         />
 
+        <EditorialStrip
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            handleScrollToSection('products-section');
+          }}
+        />
+
         {/* Collections & Product Grid */}
         <section
           id="products-section"
@@ -461,6 +469,7 @@ export default function App() {
                   currency={currency}
                   onSelectProduct={(p) => setActiveProduct(p)}
                   onQuickAdd={(p) => setActiveProduct(p)}
+                  onQuickAddSize={(p, size) => handleAddToCart(p, size)}
                   isWishlisted={wishlist.some((item) => item.id === product.id)}
                   onToggleWishlist={toggleWishlist}
                 />

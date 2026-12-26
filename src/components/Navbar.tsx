@@ -108,7 +108,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => handleCategoryClick('all')}
-                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+                className="nav-link-underline text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
               >
                 Shop All
               </button>
@@ -117,7 +117,7 @@ export function Navbar({
                 <button
                   type="button"
                   onClick={() => handleCategoryClick('all')}
-                  className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors inline-flex items-center gap-1 py-2 cursor-pointer"
+                  className="nav-link-underline text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors inline-flex items-center gap-1 py-2 cursor-pointer"
                 >
                   Collections
                   <ChevronDown size={13} className="transition-transform group-hover:rotate-180" />
@@ -148,7 +148,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => handleNavScroll('lookbook-section')}
-                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+                className="nav-link-underline text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
               >
                 Lookbook
               </button>
@@ -156,7 +156,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => handleNavScroll('bespoke-section')}
-                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+                className="nav-link-underline text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
               >
                 Bespoke Atelier
               </button>
@@ -164,7 +164,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={onTrackOrderClick}
-                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+                className="nav-link-underline text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
               >
                 Track Order
               </button>
