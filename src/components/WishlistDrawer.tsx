@@ -1,115 +1,156 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, X, ShoppingBag, Trash2 } from 'lucide-react';
 import { Product } from '../types';
+import { CurrencyCode, formatPrice } from '../utils/currency';
 
 interface WishlistDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   wishlistItems: Product[];
+  currency: CurrencyCode;
   onRemoveItem: (productId: string) => void;
-  onMoveToCart: (product: Product) => void;
+  onSelectProduct: (product: Product) => void;
 }
 
-export function WishlistDrawer({ isOpen, onClose, wishlistItems, onRemoveItem, onMoveToCart }: WishlistDrawerProps) {
+export function WishlistDrawer({
+  isOpen,
+  onClose,
+  wishlistItems,
+  currency,
+  onRemoveItem,
+  onSelectProduct,
+}: WishlistDrawerProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 cursor-pointer"
+            className="fixed inset-0 bg-obsidian/60 backdrop-blur-xs z-[50]"
           />
-          <motion.div 
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Saved wishlist"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col"
+            transition={{ type: 'tween', duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-y-0 right-0 w-full sm:max-w-md bg-ivory shadow-2xl z-[55] flex flex-col border-l border-obsidian/10"
           >
             {/* Header */}
-            <div className="px-6 py-6 border-b border-gray-100 flex items-center justify-between bg-amber-50/30">
-              <div className="flex items-center gap-3">
-                <Heart className="w-5 h-5 text-amber-900 fill-amber-900" />
-                <h2 className="text-xl font-serif text-gray-900">Your Wishlist</h2>
+            <div className="px-5 py-4 border-b border-obsidian/10 flex items-center justify-between bg-sand/60">
+              <div className="flex items-center gap-2.5">
+                <Heart size={18} className="text-gold-dark fill-gold-dark" />
+                <h2 className="text-xl font-serif text-obsidian">
+                  Wishlist ({wishlistItems.length})
+                </h2>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={onClose}
-                className="text-gray-500 hover:text-gray-900 p-2 hover:bg-white rounded-full transition-colors"
+                aria-label="Close wishlist"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-full hover:bg-obsidian/5 text-muted hover:text-obsidian transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="flex-1 overflow-y-auto p-5">
               {wishlistItems.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-70">
-                  <Heart className="w-16 h-16 text-gray-300" strokeWidth={1} />
-                  <div>
-                    <p className="text-gray-900 font-serif text-xl mb-1">Your wishlist is empty</p>
-                    <p className="text-sm text-gray-500 max-w-[250px]">Curate your dream wardrobe by saving your favorite pieces.</p>
+                <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center space-y-4">
+                  <Heart size={42} strokeWidth={1.2} className="text-muted/60" />
+                  <div className="space-y-1">
+                    <p className="text-obsidian font-serif text-xl">Your wishlist is empty</p>
+                    <p className="text-xs text-muted max-w-[240px]">
+                      Save your favorite ready-to-wear and bespoke silhouettes here.
+                    </p>
                   </div>
-                  <button 
+                  <button
+                    type="button"
                     onClick={onClose}
-                    className="mt-4 px-8 py-3 bg-gray-900 text-white text-xs uppercase tracking-widest font-semibold hover:bg-amber-900 transition-colors"
+                    className="mt-2 min-h-[46px] px-7 bg-obsidian hover:bg-charcoal text-ivory text-xs uppercase tracking-[0.18em] transition-colors cursor-pointer"
                   >
-                    Explore Collections
+                    Explore Collection
                   </button>
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-3.5">
                   {wishlistItems.map((item) => (
-                    <div key={item.id} className="flex gap-4 p-4 border border-gray-100 rounded-xl hover:shadow-md transition-shadow group bg-white">
-                      <div className="w-24 h-32 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden relative">
-                        <img 
-                          src={item.imageUrl} 
-                          alt={item.name} 
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    <div
+                      key={item.id}
+                      className="flex gap-3.5 p-3 bg-white border border-obsidian/10"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onSelectProduct(item);
+                        }}
+                        className="w-20 aspect-[3/4] shrink-0 bg-sand overflow-hidden cursor-pointer"
+                      >
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="w-full h-full object-cover object-top"
                         />
-                      </div>
-                      <div className="flex-1 flex flex-col justify-between py-1">
+                      </button>
+
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div>
-                          <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold mb-1">{item.category}</p>
-                          <h3 className="font-serif text-lg text-gray-900 leading-tight mb-1">{item.name}</h3>
-                          <p className="text-amber-900 font-medium text-sm">₦{item.price.toLocaleString()}</p>
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="font-serif text-sm text-obsidian leading-snug line-clamp-2">
+                              {item.name}
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveItem(item.id)}
+                              aria-label={`Remove ${item.name} from wishlist`}
+                              className="min-w-[36px] min-h-[36px] -mt-1 -mr-1 flex items-center justify-center text-muted hover:text-red-700 transition-colors cursor-pointer shrink-0"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                          <p className="text-[10px] uppercase tracking-[0.14em] text-muted mt-0.5">
+                            {item.category}
+                          </p>
+                          <p className="text-sm font-medium text-obsidian mt-1">
+                            {formatPrice(item.price, currency)}
+                          </p>
                         </div>
-                        <div className="flex items-center gap-2 mt-4">
-                          <button 
-                            onClick={() => onMoveToCart(item)}
-                            className="flex-1 flex items-center justify-center gap-2 bg-black hover:bg-amber-950 text-white text-[10px] uppercase tracking-widest font-semibold py-2.5 rounded transition-colors"
-                          >
-                            <ShoppingBag size={14} />
-                            Add to Cart
-                          </button>
-                          <button 
-                            onClick={() => onRemoveItem(item.id)}
-                            className="p-2.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors border border-gray-100"
-                            aria-label="Remove from wishlist"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onSelectProduct(item);
+                          }}
+                          className="mt-2 w-full min-h-[40px] bg-obsidian hover:bg-charcoal text-ivory text-[10px] uppercase tracking-[0.18em] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <ShoppingBag size={13} />
+                          Select Size &amp; Add
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-
-            {/* Footer */}
-            {wishlistItems.length > 0 && (
-              <div className="px-6 py-6 border-t border-gray-100 bg-gray-50">
-                <p className="text-xs text-center text-gray-500 tracking-wider">
-                  Items in your wishlist are not reserved. 
-                  <br />Add them to your cart to secure your size!
-                </p>
-              </div>
-            )}
-          </motion.div>
+          </motion.aside>
         </>
       )}
     </AnimatePresence>

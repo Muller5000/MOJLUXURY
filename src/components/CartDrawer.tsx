@@ -1,26 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Plus, Minus, Trash2, ShieldCheck } from 'lucide-react';
-import { CartItem, Product } from '../types';
+import { X, Plus, Minus, Trash2, ShieldCheck, ArrowLeft, ShoppingBag } from 'lucide-react';
+import { CartItem } from '../types';
+import { CurrencyCode, formatPrice } from '../utils/currency';
+import {
+  SHIPPING_OPTIONS,
+  ShippingOptionId,
+  FREE_LAGOS_SHIPPING_THRESHOLD,
+  calculateShippingFee,
+} from '../utils/storeConfig';
 
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cartItems: CartItem[];
+  currency: CurrencyCode;
   onUpdateQuantity: (productId: string, size?: string, isBespoke?: boolean, delta?: number) => void;
   onRemoveItem: (productId: string, size?: string, isBespoke?: boolean) => void;
-  onCheckoutSuccess: (reference: string) => void;
+  onCheckoutSuccess: (reference: string, totalAmountNgn: number) => void;
 }
 
 export function CartDrawer({
   isOpen,
   onClose,
   cartItems,
+  currency,
   onUpdateQuantity,
   onRemoveItem,
-  onCheckoutSuccess
+  onCheckoutSuccess,
 }: CartDrawerProps) {
-  
+  const [step, setStep] = useState<'bag' | 'checkout'>('bag');
+  const [shippingOptionId, setShippingOptionId] = useState<ShippingOptionId>('lagos_standard');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -28,21 +38,45 @@ export function CartDrawer({
   const [isProcessing, setIsProcessing] = useState(false);
   const [paystackLoaded, setPaystackLoaded] = useState(false);
 
-  // Calculate Subtotal
   const subtotal = cartItems.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const shippingFee = cartItems.length > 0 ? calculateShippingFee(shippingOptionId, subtotal) : 0;
+  const total = subtotal + shippingFee;
+  const amountToFreeLagos = Math.max(0, FREE_LAGOS_SHIPPING_THRESHOLD - subtotal);
+  const freeLagosProgress = Math.min(100, (subtotal / FREE_LAGOS_SHIPPING_THRESHOLD) * 100);
+  const totalItemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Load Paystack script dynamically
+  useEffect(() => {
+    if (!isOpen) {
+      setStep('bag');
+      return;
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (cartItems.length === 0 && step === 'checkout') {
+      setStep('bag');
+    }
+  }, [cartItems.length, step]);
+
   useEffect(() => {
     if ((window as any).PaystackPop) {
       setPaystackLoaded(true);
       return;
     }
+    const existingScript = document.querySelector('script[src="https://js.paystack.co/v1/inline.js"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', () => setPaystackLoaded(true));
+      return;
+    }
     const script = document.createElement('script');
     script.src = 'https://js.paystack.co/v1/inline.js';
     script.async = true;
-    script.onload = () => {
-      setPaystackLoaded(true);
-    };
+    script.onload = () => setPaystackLoaded(true);
     document.body.appendChild(script);
   }, []);
 
@@ -50,13 +84,13 @@ export function CartDrawer({
     e.preventDefault();
     if (cartItems.length === 0 || isProcessing) return;
 
-    if (!email || !name || !phone || !address) {
-      alert('Please fill out all checkout details.');
+    if (!name.trim() || !email.trim() || !phone.trim() || (shippingOptionId !== 'pickup' && !address.trim())) {
+      alert('Please complete all required delivery details.');
       return;
     }
 
     if (!paystackLoaded || !(window as any).PaystackPop) {
-      alert('Paystack SDK is still loading. Please try again in a moment.');
+      alert('Payment gateway is still loading. Please try again in a moment.');
       return;
     }
 
@@ -64,17 +98,25 @@ export function CartDrawer({
 
     const handler = (window as any).PaystackPop.setup({
       key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_test_d3c1db17fcf79f323c9a6237072551a37c9a625a',
-      email: email,
-      amount: subtotal * 100, // in kobo
+      email: email.trim(),
+      amount: Math.round(total * 100), // Paystack expects kobo
       currency: 'NGN',
-      ref: 'MOJ-' + Math.floor(Math.random() * 1000000000 + 1), // unique ref
+      ref: 'MOJ-' + Math.floor(Math.random() * 1000000000 + 1),
+      metadata: {
+        custom_fields: [
+          { display_name: 'Customer Name', variable_name: 'customer_name', value: name.trim() },
+          { display_name: 'Phone', variable_name: 'phone', value: phone.trim() },
+          { display_name: 'Shipping Method', variable_name: 'shipping_method', value: shippingOptionId },
+          { display_name: 'Delivery Address', variable_name: 'address', value: shippingOptionId === 'pickup' ? 'Victoria Island Showroom Pick-Up' : address.trim() },
+        ],
+      },
       callback: (response: any) => {
         setIsProcessing(false);
-        onCheckoutSuccess(response.reference);
+        onCheckoutSuccess(response.reference, total);
       },
       onClose: () => {
         setIsProcessing(false);
-      }
+      },
     });
 
     handler.openIframe();
@@ -84,252 +126,355 @@ export function CartDrawer({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60]"
+            className="fixed inset-0 bg-obsidian/60 backdrop-blur-xs z-[50]"
           />
 
-          {/* Drawer Sidebar */}
-          <motion.div
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label={step === 'bag' ? 'Shopping bag' : 'Checkout'}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'tween', duration: 0.35 }}
-            className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white z-[70] shadow-2xl flex flex-col overflow-hidden border-l border-amber-100/50"
+            transition={{ type: 'tween', duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed right-0 top-0 h-full w-full sm:w-[460px] bg-ivory z-[55] shadow-2xl flex flex-col border-l border-obsidian/10"
           >
             {/* Header */}
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gradient-to-r from-amber-50/50 to-orange-50/20">
-              <div className="flex items-center gap-2">
-                <span className="font-serif text-xl tracking-wider text-gray-900 uppercase font-bold">Shopping Bag</span>
-                <span className="bg-amber-950 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                  {cartItems.reduce((acc, item) => acc + item.quantity, 0)}
-                </span>
+            <div className="px-5 py-4 border-b border-obsidian/10 flex justify-between items-center bg-sand/60 shrink-0">
+              <div className="flex items-center gap-2.5">
+                {step === 'checkout' && (
+                  <button
+                    type="button"
+                    onClick={() => setStep('bag')}
+                    aria-label="Back to shopping bag"
+                    className="min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center rounded-full hover:bg-obsidian/5 text-obsidian cursor-pointer"
+                  >
+                    <ArrowLeft size={18} />
+                  </button>
+                )}
+                <h2 className="font-serif text-xl text-obsidian">
+                  {step === 'bag' ? `Shopping Bag (${totalItemCount})` : 'Delivery & Checkout'}
+                </h2>
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-950"
+                aria-label="Close shopping bag"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-full hover:bg-obsidian/5 text-muted hover:text-obsidian transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            {/* Scrollable Content (Cart list & Form) */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-8">
-              {cartItems.length === 0 ? (
-                <div className="h-[50vh] flex flex-col items-center justify-center text-center space-y-4">
-                  <span className="text-4xl text-amber-900/40">🛍️</span>
-                  <p className="font-serif text-gray-500 italic text-sm">Your shopping bag is empty.</p>
-                  <button
-                    onClick={onClose}
-                    className="bg-amber-950 hover:bg-black text-white text-xs font-semibold uppercase tracking-widest px-6 py-3 rounded-lg transition-colors cursor-pointer"
-                  >
-                    Browse Collections
-                  </button>
-                </div>
-              ) : (
-                <>
-                  {/* Cart Items List */}
-                  <div className="space-y-4">
-                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-50 pb-1">Garments Selected</span>
-                    {cartItems.map((item, index) => {
-                      const isB = !!item.bespokeMeasurements;
+            {step === 'bag' ? (
+              <>
+                {/* Free Lagos Shipping Progress */}
+                {cartItems.length > 0 && (
+                  <div className="px-5 py-3 bg-white border-b border-obsidian/10 shrink-0">
+                    <p className="text-[11px] text-obsidian/85 mb-2">
+                      {amountToFreeLagos === 0 ? (
+                        <>You have unlocked <strong>complimentary Lagos Standard delivery</strong>.</>
+                      ) : (
+                        <>Add <strong>{formatPrice(amountToFreeLagos, currency)}</strong> for complimentary Lagos Standard delivery.</>
+                      )}
+                    </p>
+                    <div className="h-1 bg-sand overflow-hidden">
+                      <div
+                        className="h-full bg-gold-dark transition-all duration-300"
+                        style={{ width: `${freeLagosProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Bag Items List */}
+                <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                  {cartItems.length === 0 ? (
+                    <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center space-y-4">
+                      <ShoppingBag size={42} strokeWidth={1.2} className="text-muted/60" />
+                      <div className="space-y-1">
+                        <p className="font-serif text-xl text-obsidian">Your bag is empty</p>
+                        <p className="text-xs text-muted max-w-[240px]">
+                          Explore our ready-to-wear essentials and complimentary bespoke pieces.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="mt-2 min-h-[46px] px-7 bg-obsidian hover:bg-charcoal text-ivory text-xs uppercase tracking-[0.18em] transition-colors cursor-pointer"
+                      >
+                        Browse Collection
+                      </button>
+                    </div>
+                  ) : (
+                    cartItems.map((item, index) => {
+                      const isBespoke = !!item.bespokeMeasurements;
+                      const m = item.bespokeMeasurements;
                       return (
                         <div
                           key={`${item.product.id}-${item.selectedSize || 'bespoke'}-${index}`}
-                          className="flex gap-4 p-3 border border-gray-50 rounded-xl hover:border-amber-100/50 transition-colors"
+                          className="flex gap-3.5 p-3 bg-white border border-obsidian/10"
                         >
-                          {/* Image */}
-                          <div className="w-20 aspect-[3/4] bg-gray-50 rounded-lg overflow-hidden shrink-0">
+                          <div className="w-20 aspect-[3/4] bg-sand overflow-hidden shrink-0">
                             <img
                               src={item.product.imageUrl}
                               alt={item.product.name}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover object-top"
                             />
                           </div>
 
-                          {/* Details */}
-                          <div className="flex-1 flex flex-col justify-between">
+                          <div className="flex-1 min-w-0 flex flex-col justify-between">
                             <div>
-                              <div className="flex justify-between items-start">
-                                <h4 className="font-serif text-xs font-bold text-gray-900 uppercase tracking-wide line-clamp-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <h3 className="font-serif text-sm text-obsidian leading-snug line-clamp-2">
                                   {item.product.name}
-                                </h4>
+                                </h3>
                                 <button
-                                  onClick={() => onRemoveItem(item.product.id, item.selectedSize, isB)}
-                                  className="text-gray-400 hover:text-red-700 transition-colors p-1"
+                                  type="button"
+                                  onClick={() => onRemoveItem(item.product.id, item.selectedSize, isBespoke)}
+                                  aria-label={`Remove ${item.product.name} from bag`}
+                                  className="min-w-[36px] min-h-[36px] -mt-1 -mr-1 flex items-center justify-center text-muted hover:text-red-700 transition-colors cursor-pointer shrink-0"
                                 >
-                                  <Trash2 size={14} />
+                                  <Trash2 size={15} />
                                 </button>
                               </div>
-                              <span className="text-[9px] uppercase tracking-wider text-amber-800 font-semibold block mt-0.5">
-                                {item.product.occasion || 'Ready-to-Wear'}
-                              </span>
 
-                              {/* Size Badge / Bespoke Specs */}
-                              {isB && item.bespokeMeasurements ? (
-                                <div className="mt-2 space-y-1">
-                                  <span className="inline-block bg-amber-50 text-amber-900 text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-amber-200/40">
-                                    🌟 Bespoke Custom Fit
+                              {isBespoke && m ? (
+                                <div className="mt-1.5 space-y-1">
+                                  <span className="inline-block text-[9px] uppercase tracking-[0.14em] bg-sand text-gold-dark font-semibold px-2 py-0.5">
+                                    Complimentary Bespoke Fit
                                   </span>
-                                  <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[9px] text-gray-500 bg-amber-50/20 p-1.5 rounded-md border border-amber-100/20 max-w-[200px]">
-                                    <span>H: {item.bespokeMeasurements.height}</span>
-                                    <span>B: {item.bespokeMeasurements.bust}</span>
-                                    <span>W: {item.bespokeMeasurements.waist}</span>
-                                    <span>H: {item.bespokeMeasurements.hips}</span>
-                                  </div>
+                                  <p className="text-[11px] text-muted leading-snug">
+                                    {[
+                                      m.height ? `Ht: ${m.height}` : '',
+                                      m.bust ? `B: ${m.bust}` : '',
+                                      `W: ${m.waist}`,
+                                      `H: ${m.hips}`,
+                                      m.inseam ? `Inseam: ${m.inseam}` : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' • ')}
+                                  </p>
                                 </div>
                               ) : (
-                                <span className="inline-block bg-gray-50 text-gray-600 text-[9px] font-semibold uppercase px-2 py-0.5 rounded border border-gray-100 mt-1.5">
+                                <span className="inline-block mt-1.5 text-[10px] uppercase tracking-[0.14em] text-muted bg-sand/70 px-2 py-0.5">
                                   Size: {item.selectedSize}
                                 </span>
                               )}
                             </div>
 
-                            {/* Price and Quantity */}
-                            <div className="flex justify-between items-center mt-3 pt-2 border-t border-gray-50">
-                              <span className="text-xs font-bold text-gray-900">
-                                ₦{(item.product.price * item.quantity).toLocaleString()}
+                            <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-obsidian/5">
+                              <span className="text-sm font-medium text-obsidian">
+                                {formatPrice(item.product.price * item.quantity, currency)}
                               </span>
-                              <div className="flex items-center border border-gray-100 rounded-lg overflow-hidden bg-gray-50">
+                              <div className="flex items-center border border-obsidian/15 bg-ivory">
                                 <button
                                   type="button"
-                                  onClick={() => onUpdateQuantity(item.product.id, item.selectedSize, isB, -1)}
-                                  className="p-1.5 hover:bg-amber-50 hover:text-amber-950 transition-colors text-gray-400"
+                                  onClick={() => onUpdateQuantity(item.product.id, item.selectedSize, isBespoke, -1)}
+                                  aria-label={`Decrease quantity of ${item.product.name}`}
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-obsidian hover:bg-sand transition-colors cursor-pointer"
                                 >
-                                  <Minus size={10} />
+                                  <Minus size={12} />
                                 </button>
-                                <span className="text-[10px] font-bold px-2.5 text-gray-800">
+                                <span className="text-xs font-medium w-7 text-center text-obsidian">
                                   {item.quantity}
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => onUpdateQuantity(item.product.id, item.selectedSize, isB, 1)}
-                                  className="p-1.5 hover:bg-amber-50 hover:text-amber-950 transition-colors text-gray-400"
+                                  onClick={() => onUpdateQuantity(item.product.id, item.selectedSize, isBespoke, 1)}
+                                  aria-label={`Increase quantity of ${item.product.name}`}
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-obsidian hover:bg-sand transition-colors cursor-pointer"
                                 >
-                                  <Plus size={10} />
+                                  <Plus size={12} />
                                 </button>
                               </div>
                             </div>
                           </div>
                         </div>
                       );
-                    })}
-                  </div>
+                    })
+                  )}
+                </div>
 
-                  {/* Checkout Form */}
-                  <form onSubmit={handlePaystackPayment} className="space-y-4 pt-4 border-t border-gray-100">
-                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest">Delivery & Checkout Details</span>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-[9px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Full Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="e.g. Funmi Adesua"
-                          className="w-full bg-gray-50 border border-gray-100 rounded-lg p-2.5 text-xs focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-                        />
+                {/* Bag Footer */}
+                {cartItems.length > 0 && (
+                  <div className="p-5 border-t border-obsidian/10 bg-white space-y-4 shrink-0">
+                    <div className="space-y-1.5 text-sm">
+                      <div className="flex justify-between text-obsidian">
+                        <span className="uppercase tracking-[0.16em] text-xs font-medium">Subtotal</span>
+                        <span className="font-medium">{formatPrice(subtotal, currency)}</span>
                       </div>
-                      <div>
-                        <label className="block text-[9px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Email Address</label>
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="e.g. funmi@example.com"
-                          className="w-full bg-gray-50 border border-gray-100 rounded-lg p-2.5 text-xs focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[9px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Phone Number</label>
-                        <input
-                          type="tel"
-                          required
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="e.g. +234 803 123 4567"
-                          className="w-full bg-gray-50 border border-gray-100 rounded-lg p-2.5 text-xs focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[9px] font-semibold text-gray-400 uppercase tracking-wider mb-1">DHL Delivery Address</label>
-                        <input
-                          type="text"
-                          required
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                          placeholder="Street Address, City, State, Country"
-                          className="w-full bg-gray-50 border border-gray-100 rounded-lg p-2.5 text-xs focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-                        />
-                      </div>
+                      <p className="text-[11px] text-muted">
+                        Shipping options calculated in the next step.
+                      </p>
                     </div>
 
-                    {/* Submit Paystack button is at the bottom, so let form submit trigger payment */}
-                    <button type="submit" className="hidden" id="hidden-checkout-submit" />
-                  </form>
-                </>
-              )}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => setStep('checkout')}
+                      className="w-full min-h-[50px] bg-obsidian hover:bg-charcoal text-ivory text-xs font-medium uppercase tracking-[0.2em] transition-colors cursor-pointer"
+                    >
+                      Proceed to Checkout &rarr;
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              /* STEP 2: CHECKOUT FORM (Full scrollable space, no hidden inputs) */
+              <form onSubmit={handlePaystackPayment} className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto p-5 space-y-6">
+                  {/* Contact & Delivery Details */}
+                  <div className="space-y-3.5">
+                    <h3 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+                      1. Contact Details
+                    </h3>
+                    <div>
+                      <label htmlFor="chk-name" className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        id="chk-name"
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Funmi Adesua"
+                        className="w-full bg-white border border-obsidian/15 px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="chk-email" className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted mb-1">
+                        Email Address *
+                      </label>
+                      <input
+                        id="chk-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="funmi@example.com"
+                        className="w-full bg-white border border-obsidian/15 px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="chk-phone" className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted mb-1">
+                        Phone / WhatsApp *
+                      </label>
+                      <input
+                        id="chk-phone"
+                        type="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+234 803 123 4567"
+                        className="w-full bg-white border border-obsidian/15 px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold"
+                      />
+                    </div>
+                  </div>
 
-            {/* Footer Summary & Main Action */}
-            {cartItems.length > 0 && (
-              <div className="p-6 border-t border-gray-100 bg-gray-50/50 space-y-4 shadow-[0_-4px_24px_rgba(0,0,0,0.02)]">
-                {/* Free custom fitting & shipping guarantees */}
-                <div className="bg-amber-50/30 border border-amber-100/30 p-3 rounded-xl flex items-center gap-2.5 text-[10px] text-amber-950 font-medium">
-                  <ShieldCheck size={16} className="text-amber-800 shrink-0" />
-                  <span>Free Bespoke Custom Fitting & Secure Worldwide DHL Delivery Included</span>
+                  {/* Shipping Method */}
+                  <div className="space-y-2.5 pt-4 border-t border-obsidian/10">
+                    <h3 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+                      2. Delivery Method
+                    </h3>
+                    <div className="space-y-2">
+                      {SHIPPING_OPTIONS.map((opt) => {
+                        const fee = calculateShippingFee(opt.id, subtotal);
+                        const selected = shippingOptionId === opt.id;
+                        return (
+                          <label
+                            key={opt.id}
+                            className={`flex items-start gap-3 p-3 border cursor-pointer transition-colors ${
+                              selected ? 'border-obsidian bg-white' : 'border-obsidian/10 bg-ivory hover:border-obsidian/30'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="shippingOption"
+                              value={opt.id}
+                              checked={selected}
+                              onChange={() => setShippingOptionId(opt.id)}
+                              className="mt-1 accent-[#14110F]"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex justify-between gap-2 text-xs font-medium text-obsidian">
+                                <span>{opt.label}</span>
+                                <span className="shrink-0">
+                                  {fee === 0 ? 'Free' : formatPrice(fee, currency)}
+                                </span>
+                              </div>
+                              <span className="block text-[11px] text-muted mt-0.5">{opt.eta}</span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Address Field (hidden for showroom pick-up) */}
+                  {shippingOptionId !== 'pickup' && (
+                    <div className="space-y-1.5 pt-2">
+                      <label htmlFor="chk-address" className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                        Delivery Address *
+                      </label>
+                      <textarea
+                        id="chk-address"
+                        rows={2}
+                        required
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Street Address, City, State, Country"
+                        className="w-full bg-white border border-obsidian/15 px-3.5 py-2.5 text-sm text-obsidian focus:outline-none focus:border-gold resize-none"
+                      />
+                    </div>
+                  )}
+
+                  {/* Summary Breakdown */}
+                  <div className="bg-sand/60 border border-obsidian/10 p-4 space-y-2 text-xs">
+                    <div className="flex justify-between text-muted">
+                      <span>Subtotal ({totalItemCount} {totalItemCount === 1 ? 'item' : 'items'})</span>
+                      <span>{formatPrice(subtotal, currency)}</span>
+                    </div>
+                    <div className="flex justify-between text-muted">
+                      <span>Shipping</span>
+                      <span>{shippingFee === 0 ? 'Free' : formatPrice(shippingFee, currency)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm font-semibold text-obsidian pt-2 border-t border-obsidian/10">
+                      <span>Total</span>
+                      <span>{formatPrice(total, currency)}</span>
+                    </div>
+                    {currency !== 'NGN' && (
+                      <p className="text-[10px] text-muted pt-1">
+                        Processed in NGN (&#8358;{Math.round(total).toLocaleString('en-NG')}) via Paystack.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                {/* Subtotal */}
-                <div className="flex justify-between items-center text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">
-                  <span className="uppercase tracking-wider">Subtotal</span>
-                  <span className="text-base text-amber-950">₦{subtotal.toLocaleString()}</span>
+                {/* Sticky Pay Button */}
+                <div className="p-5 border-t border-obsidian/10 bg-white space-y-3 shrink-0">
+                  <button
+                    type="submit"
+                    disabled={isProcessing}
+                    className={`w-full min-h-[50px] text-ivory text-xs font-medium uppercase tracking-[0.2em] transition-colors ${
+                      isProcessing ? 'bg-muted cursor-not-allowed' : 'bg-obsidian hover:bg-charcoal cursor-pointer'
+                    }`}
+                  >
+                    {isProcessing ? 'Opening Paystack...' : `Pay ${formatPrice(total, currency)}`}
+                  </button>
+                  <p className="flex items-center justify-center gap-1.5 text-[10px] text-muted uppercase tracking-[0.14em]">
+                    <ShieldCheck size={14} className="text-gold-dark" />
+                    Encrypted Checkout via Paystack
+                  </p>
                 </div>
-
-                {/* Secure Payment Buttons */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const btn = document.getElementById('hidden-checkout-submit');
-                    if (btn) btn.click();
-                  }}
-                  disabled={isProcessing}
-                  className={`w-full text-white font-semibold uppercase tracking-widest text-xs py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all duration-300 ${
-                    isProcessing
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-amber-950 hover:bg-black cursor-pointer shadow-lg hover:shadow-xl hover:-translate-y-0.5'
-                  }`}
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                    <path d="M18.007 19h-3.033l.455-2h3.033l-.455 2zm-4.55 0H10.42l.455-2H13.91l-.453 2zm-4.55 0H5.875l.455-2H9.362l-.455 2zM12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm6-9v-1c0-.55-.45-1-1-1h-6.22l.22-.97L11.5 5h1.5v-1h-1.5c0-.55-.45-1-1-1H7.83l-.22.97-.22.97.22-.97v1h-1.5v1h1.5l-.22.97H5c-.55 0-1 .45-1 1v1c0 .55.45 1 1 1h1.56l-.68 3H5c-.55 0-1 .45-1 1v1c0 .55.45 1 1 1h1.56l-.45 2H4.22c-.55 0-1 .45-1 1v1c0 .55.45 1 1 1H7.4l.45-2h.83l-.45 2h3.18l.45-2h.83l-.45 2h3.18l.45-2h.83l-.45 2h3.01c.55 0 1-.45 1-1v-1c0-.55-.45-1-1-1h-3.01l.45-2h.83l-.45 2h3.18c.55 0 1-.45 1-1v-1c0-.55-.45-1-1-1h-3.18l.68-3H19c.55 0 1-.45 1-1zm-4 0h-.83l-.68 3h-.83l.68-3H8.39l.68-3h.83l-.68 3h1.83l.68-3h.83l-.68 3H14z" />
-                  </svg>
-                  {isProcessing ? 'Processing Securely...' : `Pay Securely ₦${subtotal.toLocaleString()}`}
-                </button>
-
-                {/* Trust Badges */}
-                <div className="flex justify-center gap-6 pt-3 pb-1 items-center opacity-60 text-gray-700">
-                  <div className="flex flex-col items-center">
-                    <svg className="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                    <span className="text-[8px] uppercase tracking-widest font-bold">SSL Secure</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <svg className="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                    <span className="text-[8px] uppercase tracking-widest font-bold">Paystack</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <svg className="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span className="text-[8px] uppercase tracking-widest font-bold">Guaranteed</span>
-                  </div>
-                </div>
-              </div>
+              </form>
             )}
-          </motion.div>
+          </motion.aside>
         </>
       )}
     </AnimatePresence>

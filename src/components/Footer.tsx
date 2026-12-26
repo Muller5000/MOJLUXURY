@@ -1,122 +1,232 @@
+import React, { useState } from 'react';
+import { Check, Instagram, MessageCircle } from 'lucide-react';
+import { CurrencyCode, CURRENCY_META } from '../utils/currency';
+import { INSTAGRAM_URL, WHATSAPP_URL, STORE_CATEGORIES } from '../utils/storeConfig';
+
 interface FooterProps {
-  onScrollToSection?: (sectionId: string) => void;
-  onSizeGuideClick?: () => void;
+  onSelectCategory: (category: string) => void;
+  onScrollToSection: (sectionId: string) => void;
+  onSizeGuideClick: () => void;
+  onTrackOrderClick: () => void;
+  currency: CurrencyCode;
+  onCurrencyChange: (currency: CurrencyCode) => void;
 }
 
-export function Footer({ onScrollToSection, onSizeGuideClick }: FooterProps) {
+export function Footer({
+  onSelectCategory,
+  onScrollToSection,
+  onSizeGuideClick,
+  onTrackOrderClick,
+  currency,
+  onCurrencyChange,
+}: FooterProps) {
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail('');
+  };
+
+  const handleCat = (value: string) => {
+    onSelectCategory(value);
+    onScrollToSection('products-section');
+  };
+
   return (
-    <footer className="bg-[#f9f9f9] pt-16 pb-8 border-t border-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-24 mb-16">
-          {/* Social */}
-          <div>
-            <h3 className="text-sm font-semibold tracking-widest uppercase mb-6 text-gray-900">Follow @mojluxury</h3>
-            <div className="flex space-x-6">
-              <a href="#" className="text-gray-500 hover:text-gray-900 transition-colors">
-                <span className="sr-only">Twitter</span>
-                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84" />
-                </svg>
+    <footer className="bg-obsidian text-ivory pt-16 pb-10 border-t border-ivory/10">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 pb-14">
+          {/* Brand Column */}
+          <div className="md:col-span-4 space-y-5">
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="font-serif text-2xl tracking-[0.2em] font-semibold text-ivory inline-block"
+            >
+              MOJ<span className="text-gold">LUXURY</span>
+            </a>
+            <p className="text-sm text-ivory/70 leading-relaxed max-w-xs">
+              Contemporary Nigerian luxury ready-to-wear and complimentary bespoke tailoring, handcrafted in Victoria Island, Lagos.
+            </p>
+            <div className="flex items-center gap-3 pt-1">
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="MOJLUXURY on Instagram"
+                className="w-10 h-10 rounded-full border border-ivory/20 flex items-center justify-center text-ivory/80 hover:border-gold hover:text-gold transition-colors"
+              >
+                <Instagram size={17} />
               </a>
-              <a href="#" className="text-gray-500 hover:text-gray-900 transition-colors">
-                <span className="sr-only">Instagram</span>
-                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fillRule="evenodd" d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.466.399.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 4.041.058h.08c2.597 0 2.917-.01 3.96-.058.976-.045 1.505-.207 1.858-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-4.041v-.08c0-2.597-.01-2.917-.058-3.96-.045-.976-.207-1.505-.344-1.858a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z" clipRule="evenodd" />
-                </svg>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with MOJLUXURY on WhatsApp"
+                className="w-10 h-10 rounded-full border border-ivory/20 flex items-center justify-center text-ivory/80 hover:border-gold hover:text-gold transition-colors"
+              >
+                <MessageCircle size={17} />
               </a>
             </div>
           </div>
 
-          {/* Info */}
-          <div>
-            <h3 className="text-sm font-semibold tracking-widest uppercase mb-6 text-gray-900">Info</h3>
-            <ul className="space-y-4">
-              <li><a href="#products-section" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">Ready To Wear</a></li>
+          {/* Shop Links */}
+          <div className="md:col-span-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold mb-5">
+              Shop
+            </h3>
+            <ul className="space-y-3 text-sm text-ivory/75">
+              {STORE_CATEGORIES.map((cat) => (
+                <li key={cat.value}>
+                  <button
+                    type="button"
+                    onClick={() => handleCat(cat.value)}
+                    className="hover:text-ivory transition-colors cursor-pointer text-left"
+                  >
+                    {cat.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Client Care */}
+          <div className="md:col-span-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold mb-5">
+              Client Care
+            </h3>
+            <ul className="space-y-3 text-sm text-ivory/75">
               <li>
-                <button onClick={() => onScrollToSection?.('contact-section')} className="text-sm text-gray-500 hover:text-gray-900 transition-colors text-left block w-full">
-                  Contact Us
+                <button
+                  type="button"
+                  onClick={onTrackOrderClick}
+                  className="hover:text-ivory transition-colors cursor-pointer text-left"
+                >
+                  Track Order
                 </button>
               </li>
               <li>
-                <button onClick={() => onScrollToSection?.('about-story-section')} className="text-sm text-gray-500 hover:text-gray-900 transition-colors text-left block w-full">
-                  About Us
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onScrollToSection?.('faqs-section')} className="text-sm text-gray-500 hover:text-gray-900 transition-colors text-left block w-full">
-                  FAQs
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onScrollToSection?.('shipping-returns-section')} className="text-sm text-gray-500 hover:text-gray-900 transition-colors text-left block w-full">
-                  Shipping and Returns
-                </button>
-              </li>
-              <li>
-                <button onClick={onSizeGuideClick} className="text-sm text-gray-500 hover:text-gray-900 transition-colors text-left block w-full">
+                <button
+                  type="button"
+                  onClick={onSizeGuideClick}
+                  className="hover:text-ivory transition-colors cursor-pointer text-left"
+                >
                   Size Guide
                 </button>
               </li>
               <li>
-                <button onClick={() => onScrollToSection?.('privacy-terms-section')} className="text-sm text-gray-500 hover:text-gray-900 transition-colors text-left block w-full">
-                  Privacy Policy
+                <button
+                  type="button"
+                  onClick={() => onScrollToSection('shipping-returns-section')}
+                  className="hover:text-ivory transition-colors cursor-pointer text-left"
+                >
+                  Shipping &amp; Returns
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onScrollToSection('faqs-section')}
+                  className="hover:text-ivory transition-colors cursor-pointer text-left"
+                >
+                  FAQs
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onScrollToSection('contact-section')}
+                  className="hover:text-ivory transition-colors cursor-pointer text-left"
+                >
+                  Showroom &amp; Contact
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Newsletter */}
-          <div>
-            <h3 className="text-sm font-semibold tracking-widest uppercase mb-6 text-gray-900">Stay Updated!</h3>
-            <p className="text-sm text-gray-500 mb-6">
-              Subscribe to get promotions, new products and sales updates directly to your inbox.
+          {/* Single Cohesive Newsletter */}
+          <div className="md:col-span-4 space-y-4">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
+              Private List
+            </h3>
+            <p className="text-sm text-ivory/70 leading-relaxed">
+              Receive early access to seasonal releases, private showroom appointments, and atelier notes.
             </p>
-            <form className="flex flex-col space-y-3" onSubmit={(e) => e.preventDefault()}>
-              <input 
-                type="email" 
-                placeholder="Your email" 
-                className="bg-transparent border border-gray-300 px-4 py-3 text-sm focus:outline-none focus:border-gray-900 transition-colors"
-                required
-              />
-              <button 
-                type="submit" 
-                className="bg-black text-white px-4 py-3 text-sm tracking-widest uppercase hover:bg-gray-800 transition-colors"
-              >
-                Subscribe
-              </button>
-            </form>
+            {subscribed ? (
+              <div className="flex items-center gap-2.5 bg-charcoal border border-gold/40 px-4 py-3.5 text-xs text-ivory">
+                <Check size={16} className="text-gold shrink-0" />
+                <span>Thank you &mdash; you are on the MOJLUXURY private list.</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2.5">
+                <label htmlFor="footer-newsletter-email" className="sr-only">
+                  Email address
+                </label>
+                <input
+                  id="footer-newsletter-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  className="flex-1 bg-charcoal border border-ivory/20 px-4 py-3 text-sm text-ivory placeholder:text-ivory/45 focus:outline-none focus:border-gold"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[46px] bg-ivory text-obsidian hover:bg-sand px-6 text-xs font-medium uppercase tracking-[0.18em] transition-colors cursor-pointer shrink-0"
+                >
+                  Join
+                </button>
+              </form>
+            )}
           </div>
         </div>
 
-        {/* Local payment partners bar */}
-        <div className="py-6 border-t border-gray-200/60 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex flex-col items-center md:items-start">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest block mb-2">Secure Local & International Payments</span>
-            <div className="flex flex-wrap gap-3 items-center opacity-70">
-              <span className="text-[10px] font-bold border border-gray-200 px-2 py-1 bg-white text-gray-500 tracking-wider uppercase rounded">Paystack</span>
-              <span className="text-[10px] font-bold border border-gray-200 px-2 py-1 bg-white text-gray-500 tracking-wider uppercase rounded">Flutterwave</span>
-              <span className="text-[10px] font-bold border border-gray-200 px-2 py-1 bg-white text-gray-500 tracking-wider uppercase rounded">Bank Transfer</span>
-              <span className="text-[10px] font-bold border border-gray-200 px-2 py-1 bg-white text-gray-500 tracking-wider uppercase rounded">Cash on Delivery</span>
-            </div>
+        {/* Payments & Shipping Row */}
+        <div className="py-6 border-t border-ivory/10 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-ivory/65">
+            <span className="uppercase tracking-[0.16em] text-ivory/45 mr-1">Payments:</span>
+            <span className="border border-ivory/20 px-2.5 py-1 uppercase tracking-wider text-ivory/80">
+              Paystack (Cards &bull; Transfer &bull; USSD)
+            </span>
           </div>
-          <div className="flex flex-col items-center md:items-end">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest block mb-2">Shipping Partner</span>
-            <div className="flex gap-2 items-center opacity-70">
-              <span className="text-[10px] font-bold border border-yellow-300 px-2.5 py-1 bg-yellow-50 text-amber-900 tracking-wider uppercase rounded">DHL Express</span>
-            </div>
+          <div className="flex items-center gap-2.5 text-ivory/65">
+            <span className="uppercase tracking-[0.16em] text-ivory/45">Shipping:</span>
+            <span className="border border-gold/40 px-2.5 py-1 uppercase tracking-wider text-gold">
+              DHL Express Worldwide
+            </span>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row justify-between items-center py-6 border-t border-gray-200">
-          <div className="mb-4 md:mb-0">
-            <select defaultValue="NGN" className="bg-transparent text-xs font-semibold tracking-widest uppercase border-none focus:ring-0 cursor-pointer">
-              <option value="NGN">NGN ₦</option>
-              <option value="USD">USD $</option>
+        {/* Bottom Copyright & Synced Currency */}
+        <div className="pt-6 pb-8 sm:pb-2 sm:pr-16 border-t border-ivory/10 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-2">
+            <label htmlFor="footer-currency" className="text-[10px] uppercase tracking-[0.16em] text-ivory/50">
+              Currency
+            </label>
+            <select
+              id="footer-currency"
+              value={currency}
+              onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
+              className="bg-charcoal border border-ivory/20 text-ivory text-[11px] font-medium uppercase tracking-[0.14em] px-3 py-1.5 rounded-full focus:outline-none focus:border-gold cursor-pointer"
+            >
+              {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((code) => (
+                <option key={code} value={code}>
+                  {CURRENCY_META[code].label}
+                </option>
+              ))}
             </select>
           </div>
-          <div className="tracking-widest text-xs uppercase text-gray-500">
-            &copy; {new Date().getFullYear()} MOJLUXURY
-          </div>
+
+          <p className="text-[11px] uppercase tracking-[0.18em] text-ivory/50">
+            &copy; {new Date().getFullYear()} MOJLUXURY &bull; Victoria Island, Lagos
+          </p>
         </div>
       </div>
     </footer>

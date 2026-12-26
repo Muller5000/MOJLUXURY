@@ -1,78 +1,102 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import academyImg from '../assets/academy_masterclass.jpg';
-import materialImg from '../assets/material_adire.jpg';
-import rtwImg from '../assets/rtw_two_piece.jpg';
+import { Scissors, Sparkles, Truck, ArrowRight } from 'lucide-react';
+import heritageImg from '../assets/heritage_image.jpg';
 
-export function BrandPillars() {
+interface BrandPillarsProps {
+  onShopTailoring: () => void;
+  onOpenSizeGuide: () => void;
+}
+
+export function BrandPillars({ onShopTailoring, onOpenSizeGuide }: BrandPillarsProps) {
   const pillars = [
     {
-      id: 'rtw',
-      title: 'Everyday Ready-To-Wear',
-      description: 'Chic, flawlessly tailored pieces designed for your daily life. Experience premium comfort without compromising on style.',
-      image: rtwImg,
-      badge: 'Shop Collections'
+      icon: Sparkles,
+      title: 'Curated Ready-to-Wear',
+      description:
+        'Elevated everyday staples, fluid silks, and occasion silhouettes in UK sizes 6–24, constructed with generous seam allowances.',
     },
     {
-      id: 'material',
-      title: 'Authentic Sourcing',
-      description: 'We source the finest indigenous fabrics, from premium hand-dyed Adire to rich Ankara, ensuring exceptional quality for every garment.',
-      image: materialImg,
-      badge: 'Explore Materials'
+      icon: Scissors,
+      title: 'Complimentary Bespoke Fit',
+      description:
+        'Submit your measurements on any piece at zero extra fee. Our Victoria Island tailors drape every order to your exact proportions.',
     },
     {
-      id: 'academy',
-      title: 'Fashion Academy',
-      description: 'Empowering the next generation. Join our masterclasses in pattern drafting, garment construction, and business management.',
-      image: academyImg,
-      badge: 'Join Academy'
-    }
+      icon: Truck,
+      title: 'Worldwide DHL Express',
+      description:
+        'Same-day and standard Lagos delivery, interstate shipping nationwide, and tracked 5–7 day DHL Express delivery globally.',
+    },
   ];
 
   return (
-    <section className="py-20 md:py-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-white">
-      <div className="text-center mb-16">
-        <span className="text-xs text-amber-800 uppercase tracking-widest font-semibold block mb-2">Our Core Pillars</span>
-        <h2 className="text-3xl md:text-5xl font-serif tracking-tight uppercase mb-4">Beyond The Runway</h2>
-        <p className="italic text-gray-600 max-w-2xl mx-auto font-serif text-base leading-relaxed">
-          At MOJLUXURY, we do more than create clothes. We cultivate a holistic fashion ecosystem that celebrates our heritage and educates the future.
-        </p>
+    <section
+      id="bespoke-section"
+      aria-label="The bespoke atelier"
+      className="py-20 md:py-28 px-5 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-20"
+    >
+      {/* Split Bespoke Atelier Feature (replaces broken AI-watermarked video) */}
+      <div className="bg-obsidian text-ivory overflow-hidden border border-obsidian/10 grid grid-cols-1 lg:grid-cols-2 mb-16 md:mb-20">
+        <div className="p-8 sm:p-12 lg:p-16 flex flex-col justify-center space-y-6 order-2 lg:order-1">
+          <span className="text-[11px] text-gold uppercase tracking-[0.24em] font-medium">
+            The MOJLUXURY Atelier
+          </span>
+          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal leading-[1.1] text-ivory">
+            Tailored to Your Exact Silhouette
+          </h2>
+          <p className="text-sm sm:text-base text-ivory/80 font-light leading-relaxed max-w-md">
+            Mass-produced sizing rarely honors individual proportions. Every MOJLUXURY garment can be cut and finished to your custom measurements inside our Victoria Island atelier&mdash;at no additional tailoring charge.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
+            <button
+              type="button"
+              onClick={onShopTailoring}
+              className="min-h-[48px] bg-ivory text-obsidian hover:bg-sand px-7 py-3.5 text-xs font-medium uppercase tracking-[0.18em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              Shop Tailoring
+              <ArrowRight size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSizeGuide}
+              className="min-h-[48px] border border-ivory/40 text-ivory hover:bg-ivory/10 px-7 py-3.5 text-xs font-medium uppercase tracking-[0.18em] transition-colors cursor-pointer"
+            >
+              View Size Guide
+            </button>
+          </div>
+        </div>
+
+        <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[480px] overflow-hidden bg-charcoal order-1 lg:order-2">
+          <img
+            src={heritageImg}
+            alt="MOJLUXURY Victoria Island bespoke tailoring atelier"
+            loading="lazy"
+            className="w-full h-full object-cover object-top"
+          />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
-        {pillars.map((pillar, index) => (
-          <motion.div 
-            key={pillar.id}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ delay: index * 0.2, duration: 0.6 }}
-            className="group cursor-pointer flex flex-col"
-          >
-            <div className="relative overflow-hidden rounded-2xl aspect-[4/5] mb-6 shadow-md">
-              <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500 z-10" />
-              <img 
-                src={pillar.image} 
-                alt={pillar.title} 
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
-                <span className="bg-white/90 backdrop-blur-sm text-amber-950 text-[10px] font-bold uppercase tracking-widest px-4 py-2 rounded-full shadow-lg transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                  {pillar.badge}
-                </span>
+      {/* Three Service Pillars */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+        {pillars.map((pillar) => {
+          const Icon = pillar.icon;
+          return (
+            <div
+              key={pillar.title}
+              className="bg-sand/55 border border-obsidian/10 p-8 flex flex-col space-y-4"
+            >
+              <div className="w-11 h-11 rounded-full bg-ivory border border-obsidian/10 flex items-center justify-center text-gold-dark">
+                <Icon size={19} strokeWidth={1.6} />
               </div>
-            </div>
-            
-            <div className="text-center px-2 flex-1 flex flex-col">
-              <h3 className="text-lg font-serif font-semibold tracking-wide uppercase mb-3 text-gray-900 group-hover:text-amber-700 transition-colors">
+              <h3 className="font-serif text-xl text-obsidian font-normal">
                 {pillar.title}
               </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 {pillar.description}
               </p>
             </div>
-          </motion.div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

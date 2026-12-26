@@ -1,181 +1,263 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { CustomMeasurements, Product } from '../types';
+import { X, Scissors } from 'lucide-react';
+import { Product, CustomMeasurements } from '../types';
 
 interface TailoringModalProps {
   isOpen: boolean;
   onClose: () => void;
   product: Product;
-  onAddBespokeToCart: (product: Product, measurements: CustomMeasurements) => void;
+  onAddBespokeToCart: (product: Product, size: undefined, measurements: CustomMeasurements) => void;
 }
 
-export function TailoringModal({ isOpen, onClose, product }: TailoringModalProps) {
-  if (!isOpen) return null;
+export function TailoringModal({ isOpen, onClose, product, onAddBespokeToCart }: TailoringModalProps) {
+  const isBottom =
+    product.garmentType === 'bottom' ||
+    /trouser|pant|denim|skirt|short/i.test(product.name);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CustomMeasurements>({
     height: '',
     bust: '',
     waist: '',
     hips: '',
+    inseam: '',
     sleeveLength: '',
     hemLength: '',
     notes: '',
   });
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleCartSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onAddBespokeToCart(product, formData);
+    const cleaned: CustomMeasurements = isBottom
+      ? {
+          height: formData.height,
+          waist: formData.waist,
+          hips: formData.hips,
+          inseam: formData.inseam,
+          notes: formData.notes,
+        }
+      : {
+          height: formData.height,
+          bust: formData.bust,
+          waist: formData.waist,
+          hips: formData.hips,
+          sleeveLength: formData.sleeveLength,
+          hemLength: formData.hemLength,
+          notes: formData.notes,
+        };
+    onAddBespokeToCart(product, undefined, cleaned);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <motion.div 
+    <div className="fixed inset-0 z-[65] flex items-center justify-center p-4">
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 bg-obsidian/65 backdrop-blur-xs"
       />
 
-      {/* Modal */}
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Bespoke custom tailoring measurements"
+        initial={{ opacity: 0, scale: 0.97, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-amber-100 max-h-[90vh] flex flex-col z-10"
+        exit={{ opacity: 0, scale: 0.97, y: 16 }}
+        className="relative bg-ivory w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden border border-obsidian/10 max-h-[90vh] flex flex-col z-10"
       >
         {/* Header */}
-        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gradient-to-r from-amber-50/50 to-orange-50/20">
+        <div className="px-6 py-5 border-b border-obsidian/10 flex justify-between items-center bg-sand/60">
           <div>
-            <h3 className="font-serif text-2xl text-gray-900 tracking-wide">Bespoke Custom Tailoring</h3>
-            <p className="text-xs text-amber-800 mt-1 uppercase tracking-widest font-semibold">Perfect custom fit for: {product.name}</p>
+            <span className="inline-flex items-center gap-1.5 text-[10px] text-gold-dark uppercase tracking-[0.2em] font-semibold">
+              <Scissors size={12} /> Complimentary Bespoke Fit
+            </span>
+            <h3 className="font-serif text-xl sm:text-2xl text-obsidian mt-1">{product.name}</h3>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-900"
+            aria-label="Close bespoke tailoring form"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-full hover:bg-obsidian/5 text-muted hover:text-obsidian transition-colors cursor-pointer"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X size={20} />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleCartSubmit} className="flex-1 overflow-y-auto p-6 space-y-4">
-          <div className="bg-amber-50/50 border border-amber-100 text-xs text-amber-900 p-4 rounded-xl space-y-1">
-            <p className="font-semibold uppercase tracking-wider">🌟 Free Custom Tailoring</p>
-            <p>Every woman's body is unique. Input your measurements in inches or cm below, and we will tailor this garment specifically to your shape!</p>
+        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
+          <div className="bg-sand/60 border border-obsidian/10 rounded-xl p-4 text-xs text-obsidian/85 leading-relaxed">
+            <strong>Tailored at Zero Extra Fee:</strong> Share your measurements in inches or centimetres for our Victoria Island master tailors.
+            {isBottom
+              ? ' Showing trouser & lower-body measurements for this piece.'
+              : ' Bespoke orders typically complete in 7–10 business days.'}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Height (e.g. 5ft 6in or 168cm)</label>
-              <input 
-                type="text" 
-                name="height" 
-                value={formData.height} 
+              <label htmlFor="bespoke-height" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                Height *
+              </label>
+              <input
+                id="bespoke-height"
+                type="text"
+                name="height"
+                value={formData.height}
                 onChange={handleChange}
-                placeholder="e.g. 5ft 6in"
-                className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
+                placeholder="e.g. 5ft 6in or 168cm"
+                className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
                 required
               />
             </div>
+
+            {!isBottom && (
+              <div>
+                <label htmlFor="bespoke-bust" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                  Bust *
+                </label>
+                <input
+                  id="bespoke-bust"
+                  type="text"
+                  name="bust"
+                  value={formData.bust || ''}
+                  onChange={handleChange}
+                  placeholder="e.g. 36 in"
+                  className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
+                  required
+                />
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Bust (inches/cm)</label>
-              <input 
-                type="text" 
-                name="bust" 
-                value={formData.bust} 
+              <label htmlFor="bespoke-waist" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                Waist *
+              </label>
+              <input
+                id="bespoke-waist"
+                type="text"
+                name="waist"
+                value={formData.waist}
                 onChange={handleChange}
-                placeholder="e.g. 36 inches"
-                className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
+                placeholder="e.g. 28 in"
+                className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
                 required
               />
             </div>
+
             <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Waist (inches/cm)</label>
-              <input 
-                type="text" 
-                name="waist" 
-                value={formData.waist} 
+              <label htmlFor="bespoke-hips" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                Hips *
+              </label>
+              <input
+                id="bespoke-hips"
+                type="text"
+                name="hips"
+                value={formData.hips}
                 onChange={handleChange}
-                placeholder="e.g. 29 inches"
-                className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
+                placeholder="e.g. 40 in"
+                className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
                 required
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Hips (inches/cm)</label>
-              <input 
-                type="text" 
-                name="hips" 
-                value={formData.hips} 
-                onChange={handleChange}
-                placeholder="e.g. 40 inches"
-                className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Sleeve Length (optional)</label>
-              <input 
-                type="text" 
-                name="sleeveLength" 
-                value={formData.sleeveLength} 
-                onChange={handleChange}
-                placeholder="e.g. 12 inches"
-                className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Dress Length (optional)</label>
-              <input 
-                type="text" 
-                name="hemLength" 
-                value={formData.hemLength} 
-                onChange={handleChange}
-                placeholder="e.g. 42 inches"
-                className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors"
-              />
-            </div>
+
+            {isBottom ? (
+              <div className="sm:col-span-2">
+                <label htmlFor="bespoke-inseam" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                  Inseam / Trouser Length (optional)
+                </label>
+                <input
+                  id="bespoke-inseam"
+                  type="text"
+                  name="inseam"
+                  value={formData.inseam || ''}
+                  onChange={handleChange}
+                  placeholder="e.g. 31 in inseam or 42 in full length"
+                  className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
+                />
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label htmlFor="bespoke-sleeve" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                    Sleeve Length (optional)
+                  </label>
+                  <input
+                    id="bespoke-sleeve"
+                    type="text"
+                    name="sleeveLength"
+                    value={formData.sleeveLength || ''}
+                    onChange={handleChange}
+                    placeholder="e.g. 22 in"
+                    className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="bespoke-hem" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+                    Total Length (optional)
+                  </label>
+                  <input
+                    id="bespoke-hem"
+                    type="text"
+                    name="hemLength"
+                    value={formData.hemLength || ''}
+                    onChange={handleChange}
+                    placeholder="e.g. 58 in"
+                    className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors"
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Special Adjustments or Style Notes</label>
-            <textarea 
-              name="notes" 
-              value={formData.notes} 
+            <label htmlFor="bespoke-notes" className="block text-[10px] font-semibold text-muted uppercase tracking-[0.16em] mb-1.5">
+              Style &amp; Fit Notes (optional)
+            </label>
+            <textarea
+              id="bespoke-notes"
+              name="notes"
+              value={formData.notes || ''}
               onChange={handleChange}
-              placeholder="e.g., 'Make neckline slightly higher' or 'Add pocket on the right side'"
+              placeholder={
+                isBottom
+                  ? 'e.g. Prefer extra hem allowance for heels or relaxed hip fit'
+                  : 'e.g. Slightly higher neckline or extra sleeve room'
+              }
               rows={3}
-              className="w-full bg-gray-50 border border-gray-100 rounded-lg p-3 text-sm focus:outline-none focus:border-amber-500 focus:bg-white transition-colors resize-none"
+              className="w-full bg-white border border-obsidian/15 rounded-lg px-3.5 py-3 text-sm text-obsidian focus:outline-none focus:border-gold transition-colors resize-none"
             />
           </div>
 
-          {/* Action buttons */}
-          <div className="pt-4 border-t border-gray-50 flex gap-4">
-            <button 
-              type="button" 
+          <div className="pt-4 border-t border-obsidian/10 flex flex-col-reverse sm:flex-row gap-3">
+            <button
+              type="button"
               onClick={onClose}
-              className="flex-1 border border-gray-200 hover:bg-gray-50 font-medium uppercase tracking-widest text-xs py-3 rounded-lg transition-colors text-gray-700"
+              className="flex-1 min-h-[48px] border border-obsidian/20 hover:bg-sand text-obsidian font-medium uppercase tracking-[0.16em] text-xs transition-colors cursor-pointer"
             >
               Cancel
             </button>
-            <button 
+            <button
               type="submit"
-              className="flex-1 bg-amber-950 hover:bg-black text-white font-medium uppercase tracking-widest text-xs py-3 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer"
+              className="flex-1 min-h-[48px] bg-obsidian hover:bg-charcoal text-ivory font-medium uppercase tracking-[0.16em] text-xs transition-colors cursor-pointer"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-              Add Custom Fit to Cart
+              Add Custom Fit to Bag
             </button>
           </div>
         </form>

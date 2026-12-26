@@ -1,112 +1,227 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, Search, ShoppingBag, X, Heart } from 'lucide-react';
+import { Menu, Search, ShoppingBag, X, Heart, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { CurrencyCode, CURRENCY_META } from '../utils/currency';
+import { STORE_CATEGORIES } from '../utils/storeConfig';
 
 interface NavbarProps {
-  onScrollToSection?: (sectionId: string) => void;
-  cartCount?: number;
-  onCartClick?: () => void;
-  onTrackOrderClick?: () => void;
-  wishlistCount?: number;
-  onWishlistClick?: () => void;
+  onSelectCategory: (category: string) => void;
+  onScrollToSection: (sectionId: string) => void;
+  cartCount: number;
+  onCartClick: () => void;
+  onTrackOrderClick: () => void;
+  wishlistCount: number;
+  onWishlistClick: () => void;
+  onSearchClick: () => void;
+  currency: CurrencyCode;
+  onCurrencyChange: (currency: CurrencyCode) => void;
 }
 
-export function Navbar({ onScrollToSection, cartCount = 0, onCartClick, onTrackOrderClick, wishlistCount = 0, onWishlistClick }: NavbarProps) {
+export function Navbar({
+  onSelectCategory,
+  onScrollToSection,
+  cartCount,
+  onCartClick,
+  onTrackOrderClick,
+  wishlistCount,
+  onWishlistClick,
+  onSearchClick,
+  currency,
+  onCurrencyChange,
+}: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 12);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isMobileMenuOpen]);
+
+  const handleCategoryClick = (value: string) => {
+    onSelectCategory(value);
+    onScrollToSection('products-section');
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleNavScroll = (sectionId: string) => {
+    onScrollToSection(sectionId);
+    setIsMobileMenuOpen(false);
+  };
+
+  const collectionCategories = STORE_CATEGORIES.filter((c) => c.value !== 'all');
+
   return (
     <>
-      {/* Premium announcement bar with local touch */}
-      <div className="bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 py-2 text-center text-xs tracking-widest uppercase text-amber-200 border-b border-amber-900/30">
-        🌟 Free Custom Tailoring & Worldwide Delivery via DHL Express
+      {/* Sleek single-line announcement bar */}
+      <div className="bg-obsidian text-ivory/90 text-[10px] sm:text-[11px] tracking-[0.16em] sm:tracking-[0.18em] uppercase py-2.5 px-3 text-center border-b border-ivory/10">
+        <span className="sm:hidden">Complimentary Bespoke Fit &bull; Worldwide DHL</span>
+        <span className="hidden sm:inline">Complimentary Bespoke Tailoring &bull; Free Lagos Delivery Over &#8358;150k &bull; Worldwide DHL</span>
       </div>
-      <header 
-        className={`sticky top-0 z-50 w-full transition-all duration-300 ${
-          isScrolled ? 'bg-white/95 backdrop-blur-sm shadow-sm py-4' : 'bg-transparent py-6'
+
+      <header
+        className={`sticky top-0 z-40 w-full transition-all duration-300 border-b ${
+          isScrolled
+            ? 'bg-ivory/95 backdrop-blur-md border-obsidian/10 shadow-[0_4px_24px_rgba(20,17,15,0.06)] py-2.5'
+            : 'bg-ivory/95 backdrop-blur-sm border-obsidian/10 py-3.5'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center gap-2">
             {/* Mobile Menu Button */}
-            <div className="flex items-center md:hidden">
-              <button 
+            <div className="flex items-center lg:hidden">
+              <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="text-gray-900 focus:outline-none"
+                aria-label="Open navigation menu"
+                className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-obsidian hover:text-gold-dark transition-colors cursor-pointer"
               >
-                <Menu size={24} />
+                <Menu size={22} strokeWidth={1.6} />
               </button>
             </div>
 
-            {/* Logo with cultural gold element */}
-            <div className="flex-shrink-0 flex items-center justify-center md:justify-start w-full md:w-auto absolute left-0 md:relative z-[-1] md:z-auto">
-              <a href="#" className="font-serif text-2xl tracking-widest font-bold text-gray-900 flex items-center gap-1 hover:text-amber-800 transition-colors">
-                MOJ<span className="text-amber-600">LUXURY</span>
-              </a>
-            </div>
+            {/* Brand Wordmark */}
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="font-serif text-xl sm:text-2xl tracking-[0.2em] font-semibold text-obsidian hover:text-gold-dark transition-colors whitespace-nowrap"
+            >
+              MOJ<span className="text-gold">LUXURY</span>
+            </a>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex space-x-8 items-center justify-center flex-1">
-              <a href="#" className="text-sm font-semibold tracking-widest uppercase text-gray-900 hover:text-amber-700 transition-colors">Home</a>
+            <nav className="hidden lg:flex items-center space-x-7 xl:space-x-9" aria-label="Primary navigation">
+              <button
+                type="button"
+                onClick={() => handleCategoryClick('all')}
+                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+              >
+                Shop All
+              </button>
+
               <div className="relative group">
-                <a href="#products-section" className="text-sm font-semibold tracking-widest uppercase text-gray-900 hover:text-amber-700 transition-colors inline-block py-2">
-                  Occasions
-                </a>
-                <div className="absolute left-0 mt-0 w-48 bg-white border border-gray-100 shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 rounded-lg">
-                  <div className="py-2">
-                    <a href="#products-section" className="block px-4 py-2.5 text-xs tracking-widest uppercase text-gray-700 hover:bg-amber-50/40 hover:text-amber-900">Shop All</a>
-                    <a href="#products-section" className="block px-4 py-2.5 text-xs tracking-widest uppercase text-gray-700 hover:bg-amber-50/40 hover:text-amber-900">Owambe Party</a>
-                    <a href="#products-section" className="block px-4 py-2.5 text-xs tracking-widest uppercase text-gray-700 hover:bg-amber-50/40 hover:text-amber-900">Corporate Slay</a>
-                    <a href="#products-section" className="block px-4 py-2.5 text-xs tracking-widest uppercase text-gray-700 hover:bg-amber-50/40 hover:text-amber-900">Ready-to-Wear</a>
-                    <a href="#products-section" className="block px-4 py-2.5 text-xs tracking-widest uppercase text-gray-700 hover:bg-amber-50/40 hover:text-amber-900">Sunday Best</a>
+                <button
+                  type="button"
+                  onClick={() => handleCategoryClick('all')}
+                  className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors inline-flex items-center gap-1 py-2 cursor-pointer"
+                >
+                  Collections
+                  <ChevronDown size={13} className="transition-transform group-hover:rotate-180" />
+                </button>
+                <div className="absolute left-0 top-full pt-1 w-52 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <div className="bg-ivory border border-obsidian/10 shadow-[0_12px_40px_rgba(20,17,15,0.1)] rounded-xl py-2 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleCategoryClick('all')}
+                      className="w-full text-left px-4 py-2.5 text-xs tracking-[0.14em] uppercase text-obsidian hover:bg-sand hover:text-gold-dark transition-colors cursor-pointer"
+                    >
+                      All Pieces
+                    </button>
+                    {collectionCategories.map((cat) => (
+                      <button
+                        key={cat.value}
+                        type="button"
+                        onClick={() => handleCategoryClick(cat.value)}
+                        className="w-full text-left px-4 py-2.5 text-xs tracking-[0.14em] uppercase text-obsidian/80 hover:bg-sand hover:text-gold-dark transition-colors cursor-pointer"
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
-              <a href="#lookbook-section" className="text-sm font-semibold tracking-widest uppercase text-gray-900 hover:text-amber-700 transition-colors">Lookbook</a>
-              <button onClick={() => onScrollToSection?.('about-story-section')} className="text-sm font-semibold tracking-widest uppercase text-gray-900 hover:text-amber-700 transition-colors">About</button>
-              <button onClick={() => onScrollToSection?.('faqs-section')} className="text-sm font-semibold tracking-widest uppercase text-gray-900 hover:text-amber-700 transition-colors">FAQs</button>
-              <button onClick={() => onScrollToSection?.('products-section')} className="text-sm font-semibold tracking-widest uppercase text-amber-600 hover:text-amber-800 transition-colors font-bold">Bespoke Fit</button>
-              <button onClick={onTrackOrderClick} className="text-sm font-semibold tracking-widest uppercase text-gray-900 hover:text-amber-700 transition-colors cursor-pointer">Track Order</button>
+
+              <button
+                type="button"
+                onClick={() => handleNavScroll('lookbook-section')}
+                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+              >
+                Lookbook
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNavScroll('bespoke-section')}
+                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+              >
+                Bespoke Atelier
+              </button>
+
+              <button
+                type="button"
+                onClick={onTrackOrderClick}
+                className="text-xs font-medium tracking-[0.16em] uppercase text-obsidian hover:text-gold-dark transition-colors py-2 cursor-pointer"
+              >
+                Track Order
+              </button>
             </nav>
 
-            {/* Right Icons */}
-            <div className="flex items-center space-x-4 md:space-x-6">
-              <div className="hidden sm:block">
-                <select defaultValue="NGN" className="bg-transparent text-xs font-bold uppercase tracking-widest border-none focus:ring-0 cursor-pointer text-gray-700 focus:outline-none">
-                  <option value="NGN">NGN ₦</option>
-                  <option value="USD">USD $</option>
-                  <option value="GBP">GBP £</option>
+            {/* Right Utility Controls */}
+            <div className="flex items-center space-x-1 sm:space-x-2">
+              <div className="hidden sm:flex items-center mr-1">
+                <label htmlFor="desktop-currency" className="sr-only">
+                  Select currency
+                </label>
+                <select
+                  id="desktop-currency"
+                  value={currency}
+                  onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
+                  className="bg-transparent text-[11px] font-medium uppercase tracking-[0.14em] text-obsidian/80 hover:text-obsidian border border-obsidian/15 rounded-full px-3 py-1.5 min-h-[36px] cursor-pointer focus:outline-none focus:border-gold transition-colors"
+                >
+                  {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((code) => (
+                    <option key={code} value={code}>
+                      {CURRENCY_META[code].label}
+                    </option>
+                  ))}
                 </select>
               </div>
-              <button className="text-gray-900 hover:text-amber-700 transition-colors">
-                <Search size={20} />
-              </button>
-              <button 
-                onClick={onWishlistClick} 
-                className="text-gray-900 hover:text-amber-700 transition-colors relative cursor-pointer hidden sm:block"
+
+              <button
+                type="button"
+                onClick={onSearchClick}
+                aria-label="Search catalog"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-obsidian hover:text-gold-dark transition-colors cursor-pointer"
               >
-                <Heart size={20} />
+                <Search size={19} strokeWidth={1.6} />
+              </button>
+
+              <button
+                type="button"
+                onClick={onWishlistClick}
+                aria-label="Open wishlist"
+                className="min-w-[44px] min-h-[44px] hidden sm:flex items-center justify-center text-obsidian hover:text-gold-dark transition-colors relative cursor-pointer"
+              >
+                <Heart size={19} strokeWidth={1.6} />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-amber-900 text-white text-[9px] w-4.5 h-4.5 flex items-center justify-center rounded-full font-bold">
+                  <span className="absolute top-1.5 right-1.5 bg-gold-dark text-ivory text-[9px] min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full font-semibold">
                     {wishlistCount}
                   </span>
                 )}
               </button>
-              <button 
-                onClick={onCartClick} 
-                className="text-gray-900 hover:text-amber-700 transition-colors relative cursor-pointer"
+
+              <button
+                type="button"
+                onClick={onCartClick}
+                aria-label="Open shopping bag"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-obsidian hover:text-gold-dark transition-colors relative cursor-pointer"
               >
-                <ShoppingBag size={20} />
+                <ShoppingBag size={19} strokeWidth={1.6} />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-amber-900 text-white text-[9px] w-4.5 h-4.5 flex items-center justify-center rounded-full font-bold">
+                  <span className="absolute top-1.5 right-1.5 bg-obsidian text-ivory text-[9px] min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full font-semibold">
                     {cartCount}
                   </span>
                 )}
@@ -116,69 +231,142 @@ export function Navbar({ onScrollToSection, cartCount = 0, onCartClick, onTrackO
         </div>
       </header>
 
-      {/* Mobile Menu */}
+      {/* Mobile Navigation Drawer */}
       <AnimatePresence>
         {isMobileMenuOpen && (
-          <motion.div 
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ type: 'tween', duration: 0.3 }}
-            className="fixed inset-0 z-[60] bg-white w-4/5 max-w-sm flex flex-col shadow-2xl overflow-y-auto"
-          >
-            <div className="p-4 flex justify-between items-center border-b border-gray-100">
-              <span className="font-serif text-xl font-bold text-amber-900">MOJLUXURY</span>
-              <button onClick={() => setIsMobileMenuOpen(false)} className="text-gray-500 hover:text-gray-900">
-                <X size={24} />
-              </button>
-            </div>
-            <div className="p-6 flex flex-col space-y-6">
-              <a href="#" onClick={() => setIsMobileMenuOpen(false)} className="text-sm font-semibold tracking-widest uppercase border-b border-gray-100 pb-2">Home</a>
-              <a href="#products-section" onClick={() => setIsMobileMenuOpen(false)} className="text-sm font-semibold tracking-widest uppercase border-b border-gray-100 pb-2">Occasions</a>
-              <div className="pl-4 flex flex-col space-y-4">
-                <a href="#products-section" onClick={() => setIsMobileMenuOpen(false)} className="text-xs tracking-widest uppercase text-gray-600">Owambe Party</a>
-                <a href="#products-section" onClick={() => setIsMobileMenuOpen(false)} className="text-xs tracking-widest uppercase text-gray-600">Corporate Slay</a>
-                <a href="#products-section" onClick={() => setIsMobileMenuOpen(false)} className="text-xs tracking-widest uppercase text-gray-600">Ready-to-Wear</a>
-                <a href="#products-section" onClick={() => setIsMobileMenuOpen(false)} className="text-xs tracking-widest uppercase text-gray-600">Sunday Best</a>
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 z-[50] bg-obsidian/55 backdrop-blur-xs"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'tween', duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              aria-label="Mobile navigation"
+              className="fixed inset-y-0 left-0 z-[55] bg-ivory w-[84%] max-w-xs flex flex-col shadow-2xl border-r border-obsidian/10 overflow-y-auto"
+            >
+              <div className="px-5 py-4 flex justify-between items-center border-b border-obsidian/10">
+                <span className="font-serif text-lg tracking-[0.2em] font-semibold text-obsidian">
+                  MOJ<span className="text-gold">LUXURY</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-muted hover:text-obsidian cursor-pointer"
+                >
+                  <X size={22} />
+                </button>
               </div>
-              <a href="#lookbook-section" onClick={() => setIsMobileMenuOpen(false)} className="text-sm font-semibold tracking-widest uppercase border-b border-gray-100 pb-2">Lookbook</a>
-              <button 
-                onClick={() => { onScrollToSection?.('about-story-section'); setIsMobileMenuOpen(false); }} 
-                className="text-sm font-semibold tracking-widest uppercase border-b border-gray-100 pb-2 text-left block w-full"
-              >
-                About Us
-              </button>
-              <button 
-                onClick={() => { onScrollToSection?.('faqs-section'); setIsMobileMenuOpen(false); }} 
-                className="text-sm font-semibold tracking-widest uppercase border-b border-gray-100 pb-2 text-left block w-full"
-              >
-                FAQs
-              </button>
-              <button 
-                onClick={() => { onScrollToSection?.('products-section'); setIsMobileMenuOpen(false); }} 
-                className="text-sm font-semibold tracking-widest uppercase text-amber-600 border-b border-gray-100 pb-2 text-left block w-full font-bold"
-              >
-                Bespoke Fit
-              </button>
-              <button 
-                onClick={() => { onTrackOrderClick?.(); setIsMobileMenuOpen(false); }} 
-                className="text-sm font-semibold tracking-widest uppercase border-b border-gray-100 pb-2 text-left block w-full text-amber-750 font-bold cursor-pointer"
-              >
-                Track My Order
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="fixed inset-0 z-[50] bg-black/50 backdrop-blur-sm"
-          />
+
+              <div className="p-6 flex flex-col space-y-1 flex-1">
+                <button
+                  type="button"
+                  onClick={() => handleCategoryClick('all')}
+                  className="w-full text-left py-3.5 text-xs font-medium tracking-[0.18em] uppercase text-obsidian border-b border-obsidian/10 cursor-pointer"
+                >
+                  Shop All Pieces
+                </button>
+
+                <div className="py-3 border-b border-obsidian/10 space-y-1">
+                  <span className="block text-[10px] font-semibold tracking-[0.2em] uppercase text-gold-dark mb-2">
+                    Collections
+                  </span>
+                  {collectionCategories.map((cat) => (
+                    <button
+                      key={cat.value}
+                      type="button"
+                      onClick={() => handleCategoryClick(cat.value)}
+                      className="w-full text-left py-2.5 pl-2 text-sm text-obsidian/85 hover:text-gold-dark transition-colors cursor-pointer"
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleNavScroll('lookbook-section')}
+                  className="w-full text-left py-3.5 text-xs font-medium tracking-[0.18em] uppercase text-obsidian border-b border-obsidian/10 cursor-pointer"
+                >
+                  Lookbook
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavScroll('bespoke-section')}
+                  className="w-full text-left py-3.5 text-xs font-medium tracking-[0.18em] uppercase text-obsidian border-b border-obsidian/10 cursor-pointer"
+                >
+                  Bespoke Atelier
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavScroll('shipping-returns-section')}
+                  className="w-full text-left py-3.5 text-xs font-medium tracking-[0.18em] uppercase text-obsidian border-b border-obsidian/10 cursor-pointer"
+                >
+                  Shipping &amp; Returns
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavScroll('contact-section')}
+                  className="w-full text-left py-3.5 text-xs font-medium tracking-[0.18em] uppercase text-obsidian border-b border-obsidian/10 cursor-pointer"
+                >
+                  Showroom &amp; Contact
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onWishlistClick();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full text-left py-3.5 text-xs font-medium tracking-[0.18em] uppercase text-obsidian border-b border-obsidian/10 flex items-center justify-between cursor-pointer"
+                >
+                  <span>Wishlist</span>
+                  {wishlistCount > 0 && (
+                    <span className="bg-gold-dark text-ivory text-[10px] px-2 py-0.5 rounded-full">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTrackOrderClick();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full text-left py-3.5 text-xs font-semibold tracking-[0.18em] uppercase text-gold-dark border-b border-obsidian/10 cursor-pointer"
+                >
+                  Track My Order
+                </button>
+              </div>
+
+              {/* Mobile Currency Selector */}
+              <div className="p-6 border-t border-obsidian/10 bg-sand/60">
+                <label
+                  htmlFor="mobile-currency"
+                  className="block text-[10px] uppercase tracking-[0.2em] font-semibold text-muted mb-2"
+                >
+                  Display Currency
+                </label>
+                <select
+                  id="mobile-currency"
+                  value={currency}
+                  onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
+                  className="w-full bg-ivory border border-obsidian/15 rounded-lg px-3.5 py-3 text-xs font-medium uppercase tracking-[0.14em] text-obsidian focus:outline-none focus:border-gold"
+                >
+                  {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((code) => (
+                    <option key={code} value={code}>
+                      {CURRENCY_META[code].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
     </>

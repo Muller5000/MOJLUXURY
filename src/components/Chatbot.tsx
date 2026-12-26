@@ -1,201 +1,172 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageSquare, X, Send, Sparkles, HelpCircle } from 'lucide-react';
+import { MessageSquare, X, MessageCircle } from 'lucide-react';
+import { WHATSAPP_URL } from '../utils/storeConfig';
 
 interface Message {
   sender: 'bot' | 'user';
   text: string;
-  timestamp: Date;
   showWhatsAppButton?: boolean;
 }
 
-export function Chatbot() {
+interface ChatbotProps {
+  hidden?: boolean;
+}
+
+const PROMPTS = [
+  {
+    id: 'sizing',
+    label: 'Sizing & Bespoke Fit',
+    response:
+      'We carry UK 6 to UK 24 in ready-to-wear, and every piece includes complimentary bespoke tailoring. Open any product and choose "Request Complimentary Bespoke Fit" to share your measurements at no extra charge.',
+  },
+  {
+    id: 'delivery',
+    label: 'Shipping & Timelines',
+    response:
+      'Lagos Standard is ₦3,500 (1–2 days, complimentary over ₦150,000), Same-Day Express is ₦5,000 (orders before 12 PM), interstate Nigeria is ₦7,500 (3–5 days), and worldwide DHL Express is ₦45,000 (5–7 days). Showroom pick-up in Victoria Island is free.',
+  },
+  {
+    id: 'showroom',
+    label: 'Lagos Showroom',
+    response:
+      'Visit us at Suite 12, Landmark Heritage Tower, Water Corporation Drive, Victoria Island, Lagos. Open Tuesday–Saturday, 10 AM – 6 PM (Sunday by appointment).',
+  },
+  {
+    id: 'whatsapp',
+    label: 'Speak to a Stylist',
+    response:
+      'Our Victoria Island styling team would be delighted to assist you directly on WhatsApp.',
+    showWhatsApp: true,
+  },
+];
+
+export function Chatbot({ hidden = false }: ChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'bot',
-      text: 'Welcome to MOJLUXURY Atelier! 🌟 I am your digital fashion concierge. How can I assist you with your luxury traditional wear today?',
-      timestamp: new Date(),
+      text: 'Welcome to MOJLUXURY. How can we help with sizing, bespoke tailoring, or delivery today?',
     },
   ]);
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom of chat
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const chatbotPrompts = [
-    {
-      id: 'sizing',
-      label: '📐 Sizing & Bespoke Fits',
-      response: 'Every woman\'s body is uniquely beautiful. You can select standard UK sizes (UK 6 to 24) or input custom chest/waist/hip measurements for free bespoke tailoring on any item! We offer custom drapes and hem/sleeve adjustments at no extra cost.',
-    },
-    {
-      id: 'timeline',
-      label: '⏳ Production & Delivery',
-      response: 'For standard ready-to-wear pieces, DHL Express delivery takes 5-7 business days. For custom bespoke fitting orders, please allow 3-5 additional days for our master tailors to handcraft your perfect fit.',
-    },
-    {
-      id: 'showroom',
-      label: '📍 Victoria Island Showroom',
-      response: 'Our luxury flagship showroom is located in Victoria Island, Lagos. You are welcome to book a personal styling and fitting session! Click the button below to schedule your appointment on WhatsApp.',
-    },
-    {
-      id: 'stylist',
-      label: '💬 Chat with Lead Stylist',
-      response: 'Connecting you directly to our lead atelier stylist on WhatsApp! Click the button below to start your personal styling consultation.',
-      showWhatsApp: true,
-    },
-  ];
+  useEffect(() => {
+    if (hidden && isOpen) {
+      setIsOpen(false);
+    }
+  }, [hidden, isOpen]);
 
-  const handlePromptClick = (label: string, response: string, showWhatsApp = false) => {
-    // Add user message
-    const userMsg: Message = {
-      sender: 'user',
-      text: label,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+  const handlePromptClick = (label: string, response: string, showWhatsApp?: boolean) => {
+    setMessages((prev) => [...prev, { sender: 'user', text: label }]);
     setIsTyping(true);
-
-    // Simulate luxury typing effect
     setTimeout(() => {
       setIsTyping(false);
-      const botMsg: Message = {
-        sender: 'bot',
-        text: response,
-        timestamp: new Date(),
-        showWhatsAppButton: showWhatsApp || label.includes('Showroom') || label.includes('Stylist') || label.includes('Fits'),
-      };
-      setMessages((prev) => [...prev, botMsg]);
-    }, 800);
+      setMessages((prev) => [
+        ...prev,
+        { sender: 'bot', text: response, showWhatsAppButton: showWhatsApp },
+      ]);
+    }, 350);
   };
 
-  const getWhatsAppLink = (messageText: string) => {
-    const defaultText = `Hi MOJLUXURY! 🌟 I'm visiting your website and would love to consult with a stylist about sizing and bespoke fittings.`;
-    const encoded = encodeURIComponent(defaultText);
-    return `https://wa.me/2348084424520?text=${encoded}`;
-  };
+  if (hidden) return null;
 
   return (
     <>
-      {/* Floating Chat Bubble Toggle Button */}
+      {/* Concierge Floating Button (z-30 so drawers/modals always sit cleanly above) */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-50 bg-amber-950 hover:bg-black text-amber-200 hover:text-white p-4 rounded-full shadow-2xl transition-all duration-300 hover:scale-110 flex items-center justify-center border border-amber-900/30 cursor-pointer group"
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-label={isOpen ? 'Close styling concierge' : 'Open styling concierge'}
+        className="fixed bottom-5 right-5 z-30 w-13 h-13 rounded-full bg-obsidian hover:bg-charcoal text-ivory shadow-[0_8px_28px_rgba(20,17,15,0.28)] border border-gold/40 flex items-center justify-center transition-colors cursor-pointer"
       >
-        {isOpen ? <X size={24} /> : <MessageSquare size={24} />}
-        {!isOpen && (
-          <span className="max-w-0 overflow-hidden group-hover:max-w-xs group-hover:ml-2 text-xs font-semibold uppercase tracking-widest transition-all duration-300">
-            Styling Concierge
-          </span>
-        )}
+        {isOpen ? <X size={20} /> : <MessageSquare size={20} strokeWidth={1.7} />}
       </button>
 
-      {/* Chat Window Panel */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.95 }}
+            role="dialog"
+            aria-label="MOJLUXURY styling concierge"
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.95 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed bottom-24 right-6 w-[340px] sm:w-[380px] h-[500px] bg-white rounded-2xl shadow-2xl border border-amber-100 flex flex-col z-50 overflow-hidden"
+            exit={{ opacity: 0, y: 14, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-20 right-4 sm:right-5 z-30 w-[calc(100vw-2rem)] sm:w-[350px] max-h-[70vh] bg-ivory rounded-2xl shadow-2xl border border-obsidian/15 flex flex-col overflow-hidden"
           >
-            {/* Header */}
-            <div className="bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 p-4 flex justify-between items-center text-white border-b border-amber-900/30">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-amber-900/50 flex items-center justify-center border border-amber-500/20 text-amber-400">
-                  <Sparkles size={16} />
-                </div>
-                <div>
-                  <span className="block text-xs font-serif font-bold uppercase tracking-widest text-amber-200">MOJLUXURY Concierge</span>
-                  <span className="block text-[9px] uppercase tracking-wider text-amber-400 font-semibold">Atelier Styling Assistant</span>
-                </div>
+            <div className="px-4 py-3.5 bg-obsidian text-ivory flex items-center justify-between">
+              <div>
+                <span className="block font-serif text-sm tracking-wide">MOJLUXURY Concierge</span>
+                <span className="block text-[10px] uppercase tracking-[0.16em] text-gold">
+                  Styling &amp; Order Support
+                </span>
               </div>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1 hover:bg-amber-900/40 rounded-full transition-colors text-amber-300 hover:text-white"
+                aria-label="Close styling concierge"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full hover:bg-ivory/10 text-ivory/80 cursor-pointer"
               >
-                <X size={16} />
+                <X size={18} />
               </button>
             </div>
 
-            {/* Chat Messages Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-amber-50/10">
-              {messages.map((msg, index) => (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-sand/30 max-h-[260px]">
+              {messages.map((msg, idx) => (
                 <div
-                  key={index}
+                  key={idx}
                   className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed ${
+                    className={`max-w-[85%] px-3.5 py-2.5 text-xs leading-relaxed ${
                       msg.sender === 'user'
-                        ? 'bg-amber-950 text-white rounded-br-none shadow-sm'
-                        : 'bg-white border border-amber-100/50 text-gray-800 rounded-bl-none shadow-sm'
+                        ? 'bg-obsidian text-ivory'
+                        : 'bg-white border border-obsidian/10 text-obsidian'
                     }`}
                   >
                     <p>{msg.text}</p>
-                    
-                    {/* Inline WhatsApp Transition Button */}
                     {msg.showWhatsAppButton && (
-                      <motion.div 
-                        initial={{ opacity: 0, y: 5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mt-3"
+                      <a
+                        href={WHATSAPP_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2.5 inline-flex items-center gap-1.5 bg-obsidian text-ivory hover:bg-charcoal text-[10px] uppercase tracking-[0.14em] px-3 py-2 transition-colors"
                       >
-                        <a
-                          href={getWhatsAppLink(msg.text)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest text-[9px] px-3.5 py-2 rounded-lg transition-colors shadow-sm"
-                        >
-                          <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
-                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.733-1.455L0 24zm6.29-3.856l.361.214c1.6.95 3.798 1.452 5.352 1.453 5.518 0 10.01-4.486 10.01-10.006.002-2.673-1.036-5.187-2.923-7.073C17.18 2.845 14.673 1.806 12 1.806c-5.522 0-10.012 4.488-10.015 10.01-.001 1.898.506 3.748 1.47 5.4l.235.402L2.73 21.09l3.617-.946z" />
-                          </svg>
-                          Chat Live on WhatsApp
-                        </a>
-                      </motion.div>
+                        <MessageCircle size={13} />
+                        Chat on WhatsApp
+                      </a>
                     )}
                   </div>
                 </div>
               ))}
-
-              {/* Typing simulation bubble */}
               {isTyping && (
-                <div className="flex justify-start">
-                  <div className="bg-white border border-amber-100/50 rounded-2xl rounded-bl-none p-3.5 flex items-center gap-1 shadow-sm">
-                    <span className="w-1.5 h-1.5 bg-amber-900 rounded-full animate-bounce"></span>
-                    <span className="w-1.5 h-1.5 bg-amber-900 rounded-full animate-bounce [animation-delay:0.2s]"></span>
-                    <span className="w-1.5 h-1.5 bg-amber-900 rounded-full animate-bounce [animation-delay:0.4s]"></span>
-                  </div>
-                </div>
+                <div className="text-[11px] text-muted italic">Typing...</div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Curated styling prompts footer */}
-            <div className="p-4 bg-gray-50 border-t border-gray-100 space-y-2">
-              <span className="block text-[9px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1">
-                <HelpCircle size={10} /> Concierge Styling Prompts
+            <div className="p-3.5 bg-ivory border-t border-obsidian/10">
+              <span className="block text-[9px] uppercase tracking-[0.18em] text-muted font-semibold mb-2">
+                Quick Questions
               </span>
-              <div className="flex flex-wrap gap-1.5 max-h-[120px] overflow-y-auto pr-1">
-                {chatbotPrompts.map((prompt) => (
+              <div className="flex flex-wrap gap-1.5">
+                {PROMPTS.map((p) => (
                   <button
-                    key={prompt.id}
+                    key={p.id}
                     type="button"
-                    onClick={() => handlePromptClick(prompt.label, prompt.response, prompt.showWhatsApp)}
-                    className="text-[10px] bg-white hover:bg-amber-50 hover:text-amber-950 font-medium text-gray-700 px-2.5 py-1.5 rounded-lg border border-gray-100 hover:border-amber-200 transition-colors shadow-2xs text-left cursor-pointer"
+                    onClick={() => handlePromptClick(p.label, p.response, p.showWhatsApp)}
+                    className="text-[11px] bg-white hover:bg-sand text-obsidian border border-obsidian/15 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
                   >
-                    {prompt.label}
+                    {p.label}
                   </button>
                 ))}
               </div>
             </div>
-
           </motion.div>
         )}
       </AnimatePresence>
