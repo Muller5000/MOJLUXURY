@@ -1,6 +1,6 @@
 import React from 'react';
 import { Scissors, Sparkles, Truck, ArrowRight } from 'lucide-react';
-import heritageImg from '../assets/heritage_image.jpg';
+import atelierVideo from '../assets/atelier_video.mp4';
 
 interface BrandPillarsProps {
   onShopTailoring: () => void;
@@ -66,11 +66,15 @@ export function BrandPillars({ onShopTailoring, onOpenSizeGuide }: BrandPillarsP
           </div>
         </div>
 
-        <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[480px] overflow-hidden bg-charcoal order-1 lg:order-2">
-          <img
-            src={heritageImg}
-            alt="MOJLUXURY Victoria Island bespoke tailoring atelier"
-            loading="lazy"
+        <div className="relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-auto lg:min-h-[540px] overflow-hidden bg-charcoal order-1 lg:order-2">
+          <video
+            src={atelierVideo}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            aria-label="MOJLUXURY bespoke Ankara two-piece garment showcase"
             className="w-full h-full object-cover object-top"
           />
         </div>
